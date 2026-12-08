@@ -4,7 +4,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from falcon_messenger.config import BlueskyConfig
 from falcon_messenger.publishers.bluesky import BlueskyPublisher
 
 
@@ -47,9 +46,13 @@ class TestBlueskyPublisher:
         mock_blob_response = MagicMock()
         mock_blob_response.blob = MagicMock()
 
-        with patch.object(publisher, "_ensure_authenticated", new_callable=AsyncMock) as mock_auth, \
-             patch("falcon_messenger.publishers.bluesky.ImagesEmbed") as mock_embed, \
-             patch("falcon_messenger.publishers.bluesky.Image") as mock_image:
+        with (
+            patch.object(
+                publisher, "_ensure_authenticated", new_callable=AsyncMock
+            ) as mock_auth,
+            patch("falcon_messenger.publishers.bluesky.ImagesEmbed") as mock_embed,
+            patch("falcon_messenger.publishers.bluesky.Image") as mock_image,
+        ):
             mock_client = MagicMock()
             mock_client.upload_blob = AsyncMock(return_value=mock_blob_response)
             mock_client.send_post = AsyncMock(return_value=mock_response)

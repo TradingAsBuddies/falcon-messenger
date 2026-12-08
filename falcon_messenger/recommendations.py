@@ -4,14 +4,13 @@ import asyncio
 import logging
 import re
 import sqlite3
-import ssl
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Optional
 
 import httpx
 
-from falcon_messenger.config import FalconEndpointConfig, DiscordConfig
+from falcon_messenger.config import FalconEndpointConfig
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +88,9 @@ class FinvizChecker:
                 logger.warning(f"Volume not found for {ticker}")
 
             if metrics:
-                logger.debug(f"{ticker} metrics: RVOL={metrics.get('rvol')}, Vol={metrics.get('volume')}")
+                logger.debug(
+                    f"{ticker} metrics: RVOL={metrics.get('rvol')}, Vol={metrics.get('volume')}"
+                )
                 return metrics
             return None
 
@@ -166,10 +167,17 @@ class PostedTickersTracker:
         """Get all posted tickers with metadata."""
         conn = self._get_conn()
         cursor = conn.execute(
-            "SELECT ticker, posted_at, rvol, theme, sector FROM posted_tickers ORDER BY posted_at DESC"
+            "SELECT ticker, posted_at, rvol, theme, sector FROM posted_tickers "
+            "ORDER BY posted_at DESC"
         )
         return [
-            {"ticker": row[0], "posted_at": row[1], "rvol": row[2], "theme": row[3], "sector": row[4]}
+            {
+                "ticker": row[0],
+                "posted_at": row[1],
+                "rvol": row[2],
+                "theme": row[3],
+                "sector": row[4],
+            }
             for row in cursor.fetchall()
         ]
 
@@ -469,7 +477,9 @@ class RecommendationsScheduler:
         self._task: Optional[asyncio.Task] = None
         self._discord_client: Optional[httpx.AsyncClient] = None
         self._finviz = FinvizChecker() if check_finviz else None
-        self._tracker = PostedTickersTracker(state_file or DEFAULT_DB_FILE) if track_posted else None
+        self._tracker = (
+            PostedTickersTracker(state_file or DEFAULT_DB_FILE) if track_posted else None
+        )
 
     async def _get_discord_client(self) -> httpx.AsyncClient:
         """Get or create the Discord HTTP client."""
@@ -537,7 +547,9 @@ class RecommendationsScheduler:
             # Check Volume threshold
             if volume is None or volume < self.min_volume:
                 vol_str = format_volume(volume) if volume else "N/A"
-                logger.info(f"{ticker}: Volume {vol_str} < {format_volume(self.min_volume)}, skipping")
+                logger.info(
+                    f"{ticker}: Volume {vol_str} < {format_volume(self.min_volume)}, skipping"
+                )
                 return False, metrics
 
             logger.info(f"{ticker}: PASS - RVOL {rvol:.2f}, Vol {format_volume(volume)}")
@@ -546,7 +558,10 @@ class RecommendationsScheduler:
 
     async def _poll_loop(self) -> None:
         """Main polling loop."""
-        logger.info(f"Starting recommendations polling (interval: {self.poll_interval}s, min_rvol: {self.min_rvol}, min_vol: {format_volume(self.min_volume)})")
+        logger.info(
+            f"Starting recommendations polling (interval: {self.poll_interval}s, "
+            f"min_rvol: {self.min_rvol}, min_vol: {format_volume(self.min_volume)})"
+        )
 
         while self._running:
             try:
@@ -583,7 +598,10 @@ class RecommendationsScheduler:
                     # Small delay between posts to avoid rate limiting
                     await asyncio.sleep(2)
 
-                logger.info(f"Posted {posted_count}/{len(items)} recommendations (RVOL >= {self.min_rvol}, Vol >= {format_volume(self.min_volume)})")
+                logger.info(
+                    f"Posted {posted_count}/{len(items)} recommendations "
+                    f"(RVOL >= {self.min_rvol}, Vol >= {format_volume(self.min_volume)})"
+                )
 
             except Exception as e:
                 logger.error(f"Error in recommendations poll: {e}")
@@ -678,7 +696,10 @@ class RecommendationsScheduler:
                 # Small delay between posts to avoid rate limiting
                 await asyncio.sleep(2)
 
-            logger.info(f"Posted {posted_count}/{len(items)} recommendations (RVOL >= {self.min_rvol}, Vol >= {format_volume(self.min_volume)})")
+            logger.info(
+                f"Posted {posted_count}/{len(items)} recommendations "
+                f"(RVOL >= {self.min_rvol}, Vol >= {format_volume(self.min_volume)})"
+            )
             return posted_count, len(items)
         except Exception as e:
             logger.error(f"Failed to fetch and post: {e}")
