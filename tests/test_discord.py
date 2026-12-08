@@ -5,7 +5,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 
-from falcon_messenger.config import DiscordConfig
 from falcon_messenger.publishers.discord import DiscordPublisher
 
 

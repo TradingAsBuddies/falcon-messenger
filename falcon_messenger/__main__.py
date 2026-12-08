@@ -21,7 +21,9 @@ def main():
 
 @main.command()
 @click.option("--host", default=None, help="Host to bind to (default: from config or 0.0.0.0)")
-@click.option("--port", "-p", default=None, type=int, help="Port to bind to (default: from config or 8080)")
+@click.option(
+    "--port", "-p", default=None, type=int, help="Port to bind to (default: from config or 8080)"
+)
 @click.option("--reload", is_flag=True, help="Enable auto-reload for development")
 @click.option("--env-file", type=click.Path(exists=True), help="Path to .env file")
 def serve(host: Optional[str], port: Optional[int], reload: bool, env_file: Optional[str]):
@@ -145,7 +147,8 @@ def config_cmd(check: bool, env_file: Optional[str]):
         click.echo("Configuration Status:")
         click.echo(f"  Bluesky: {'Configured' if config_status['bluesky'] else 'Not configured'}")
         click.echo(f"  Discord: {'Configured' if config_status['discord'] else 'Not configured'}")
-        click.echo(f"  Falcon Endpoint: {'Configured' if config_status['falcon_endpoint'] else 'Not configured'}")
+        endpoint = "Configured" if config_status["falcon_endpoint"] else "Not configured"
+        click.echo(f"  Falcon Endpoint: {endpoint}")
         click.echo(f"\nConfigured targets: {settings.get_configured_targets()}")
 
         if not any(config_status.values()):
@@ -161,7 +164,7 @@ def config_cmd(check: bool, env_file: Optional[str]):
         click.echo(f"  Debug: {settings.debug}")
         click.echo(f"\nConfigured targets: {settings.get_configured_targets()}")
         if settings.falcon_endpoint.is_configured:
-            click.echo(f"\nFalcon Endpoint:")
+            click.echo("\nFalcon Endpoint:")
             click.echo(f"  URL: {settings.falcon_endpoint.endpoint_url}")
             click.echo(f"  Poll Interval: {settings.falcon_endpoint.poll_interval}s")
             click.echo(f"  Verify SSL: {settings.falcon_endpoint.verify_ssl}")
@@ -173,7 +176,12 @@ def config_cmd(check: bool, env_file: Optional[str]):
 @click.option("--interval", "-i", type=int, help="Poll interval in seconds (overrides config)")
 @click.option("--endpoint", "-e", help="Falcon endpoint URL (overrides config)")
 @click.option("--min-rvol", type=float, default=2.0, help="Minimum RVOL to post (default: 2.0)")
-@click.option("--min-volume", type=int, default=1_000_000, help="Minimum volume to post (default: 1,000,000)")
+@click.option(
+    "--min-volume",
+    type=int,
+    default=1_000_000,
+    help="Minimum volume to post (default: 1,000,000)",
+)
 @click.option("--no-finviz-check", is_flag=True, help="Skip Finviz RVOL/volume filtering")
 @click.option("--no-tracking", is_flag=True, help="Don't track posted tickers (allow duplicates)")
 @click.option("--clear-history", is_flag=True, help="Clear posted tickers history and exit")
@@ -205,11 +213,10 @@ def recommendations_cmd(
         falcon-messenger recommendations --clear-history
     """
     from falcon_messenger.recommendations import (
+        FinvizChecker,
+        PostedTickersTracker,
         RecommendationsFetcher,
         RecommendationsScheduler,
-        PostedTickersTracker,
-        FinvizChecker,
-        format_recommendations_table,
         format_single_recommendation,
         get_recommendations_list,
     )
@@ -237,7 +244,10 @@ def recommendations_cmd(
             if posted:
                 click.echo(f"Posted tickers ({len(posted)}):\n")
                 for item in posted:
-                    click.echo(f"  {item['ticker']:6} | RVOL: {item['rvol'] or 'N/A':>5} | {item['theme'] or '':<10} | {item['posted_at']}")
+                    click.echo(
+                        f"  {item['ticker']:6} | RVOL: {item['rvol'] or 'N/A':>5} | "
+                        f"{item['theme'] or '':<10} | {item['posted_at']}"
+                    )
             else:
                 click.echo("No posted tickers in history.")
         if clear_history:
@@ -268,7 +278,10 @@ def recommendations_cmd(
                 if dry_run:
                     # Show all recommendations with Finviz check if enabled
                     finviz = FinvizChecker() if not no_finviz_check else None
-                    click.echo(f"Found {len(items)} recommendations (min RVOL: {min_rvol}, min Vol: {min_volume:,}):\n")
+                    click.echo(
+                        f"Found {len(items)} recommendations "
+                        f"(min RVOL: {min_rvol}, min Vol: {min_volume:,}):\n"
+                    )
                     for i, item in enumerate(items, 1):
                         ticker = item.get("ticker", "")
                         rvol = None
@@ -303,7 +316,10 @@ def recommendations_cmd(
                         track_posted=not no_tracking,
                     )
                     posted, total = await scheduler.fetch_and_post_once()
-                    click.echo(f"Posted {posted}/{total} recommendations to Discord (RVOL >= {min_rvol}, Vol >= {min_volume:,})")
+                    click.echo(
+                        f"Posted {posted}/{total} recommendations to Discord "
+                        f"(RVOL >= {min_rvol}, Vol >= {min_volume:,})"
+                    )
                     await scheduler.stop()
             else:
                 # Run scheduler
@@ -316,7 +332,7 @@ def recommendations_cmd(
                     check_finviz=not no_finviz_check,
                     track_posted=not no_tracking,
                 )
-                click.echo(f"Starting recommendations scheduler")
+                click.echo("Starting recommendations scheduler")
                 click.echo(f"  Interval: {settings.falcon_endpoint.poll_interval}s")
                 click.echo(f"  Min RVOL: {min_rvol}")
                 click.echo(f"  Min Volume: {min_volume:,}")
