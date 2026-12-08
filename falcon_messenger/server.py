@@ -8,6 +8,7 @@ from typing import Any, Optional
 
 import httpx
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import RedirectResponse
 
 from falcon_messenger import __version__
 from falcon_messenger.config import Settings
@@ -147,6 +148,11 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
         version=__version__,
         lifespan=lifespan,
     )
+
+    @app.get("/", include_in_schema=False)
+    async def root():
+        """Send browsers that open the bare service URL to the API docs (FAL-45)."""
+        return RedirectResponse(url="/docs")
 
     @app.get("/health", response_model=HealthResponse)
     async def health():
