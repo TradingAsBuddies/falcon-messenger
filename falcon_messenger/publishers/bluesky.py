@@ -4,8 +4,8 @@ import logging
 from typing import Optional
 
 from atproto import AsyncClient
-from atproto_client.models.app.bsky.embed.images import Main as ImagesEmbed
 from atproto_client.models.app.bsky.embed.images import Image
+from atproto_client.models.app.bsky.embed.images import Main as ImagesEmbed
 
 from falcon_messenger.config import BlueskyConfig
 from falcon_messenger.publishers.base import BasePublisher, PublishResult
