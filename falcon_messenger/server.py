@@ -2,12 +2,13 @@
 
 import asyncio
 import base64
+import hmac
 import logging
 from contextlib import asynccontextmanager
 from typing import Any, Optional
 
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import RedirectResponse
 
 from falcon_messenger import __version__
@@ -178,13 +179,42 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             configured_targets=settings.get_configured_targets(),
         )
 
+    def require_publish_token(authorization: Optional[str]) -> None:
+        """Refuse /publish without the bearer token (FAL-48).
+
+        Fails closed: with no token configured, every request is refused unless
+        the operator set FALCON_MESSENGER_ALLOW_UNAUTHENTICATED deliberately.
+        """
+        expected = settings.publish_token
+        if not expected:
+            if settings.allow_unauthenticated_publish:
+                return
+            raise HTTPException(
+                status_code=503,
+                detail="Publishing is disabled: FALCON_MESSENGER_TOKEN is not set",
+            )
+        scheme, _, presented = (authorization or "").partition(" ")
+        if scheme.lower() != "bearer" or not hmac.compare_digest(
+            presented.strip().encode(), expected.encode()
+        ):
+            raise HTTPException(
+                status_code=401,
+                detail="Missing or invalid bearer token",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
     @app.post("/publish", response_model=PublishResponse)
-    async def publish(request: PublishRequest):
+    async def publish(
+        request: PublishRequest,
+        authorization: Optional[str] = Header(default=None),
+    ):
         """Publish a message to configured platforms.
 
+        Requires ``Authorization: Bearer <FALCON_MESSENGER_TOKEN>``.
         The message will be published to all configured targets unless
         specific targets are specified in the request.
         """
+        require_publish_token(authorization)
         if _manager is None:
             raise HTTPException(status_code=503, detail="Server not initialized")
 

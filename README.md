@@ -28,6 +28,11 @@ FALCON_BLUESKY_APP_PASSWORD=xxxx-xxxx-xxxx-xxxx
 # Discord webhook URL
 FALCON_DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
 
+# Required for POST /publish: callers send `Authorization: Bearer <token>`.
+# Without it /publish returns 503. FALCON_MESSENGER_ALLOW_UNAUTHENTICATED=1 opts out
+# (only for a messenger published on 127.0.0.1).
+FALCON_MESSENGER_TOKEN=change-me
+
 # Server settings (optional)
 FALCON_HOST=0.0.0.0
 FALCON_PORT=8080
@@ -69,6 +74,7 @@ Publish a message to configured platforms.
 
 ```bash
 curl -X POST http://localhost:8080/publish \
+  -H "Authorization: Bearer $FALCON_MESSENGER_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "message": "Hello from falcon-messenger!",
@@ -131,6 +137,7 @@ falcon-messenger includes special formatting for super-signal stock alerts. Incl
 
 ```bash
 curl -X POST http://localhost:8080/publish \
+  -H "Authorization: Bearer $FALCON_MESSENGER_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "message": "Stock alert",

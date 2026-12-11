@@ -72,6 +72,11 @@ class Settings:
     bluesky: BlueskyConfig = field(default_factory=BlueskyConfig)
     discord: DiscordConfig = field(default_factory=DiscordConfig)
     falcon_endpoint: FalconEndpointConfig = field(default_factory=FalconEndpointConfig)
+    #: Bearer token that POST /publish requires (FAL-48). Without one, /publish
+    #: refuses every request unless allow_unauthenticated_publish is set.
+    publish_token: Optional[str] = None
+    #: Explicit opt-out, for a messenger published on 127.0.0.1 only.
+    allow_unauthenticated_publish: bool = False
 
     @classmethod
     def from_env(cls, env_file: Optional[Path] = None) -> "Settings":
@@ -110,6 +115,10 @@ class Settings:
             bluesky=bluesky,
             discord=discord,
             falcon_endpoint=falcon_endpoint,
+            publish_token=_env("FALCON_MESSENGER_TOKEN"),
+            allow_unauthenticated_publish=os.getenv(
+                "FALCON_MESSENGER_ALLOW_UNAUTHENTICATED", ""
+            ).strip().lower() in ("true", "1", "yes"),
         )
 
     def get_configured_targets(self) -> list[str]:

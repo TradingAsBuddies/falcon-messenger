@@ -6,6 +6,8 @@ from fastapi.testclient import TestClient
 from falcon_messenger.config import BlueskyConfig, DiscordConfig, Settings
 from falcon_messenger.server import create_app
 
+TEST_TOKEN = "test-publish-token"
+
 
 @pytest.fixture
 def bluesky_config():
@@ -33,6 +35,7 @@ def settings(bluesky_config, discord_config):
         debug=True,
         bluesky=bluesky_config,
         discord=discord_config,
+        publish_token=TEST_TOKEN,
     )
 
 
@@ -78,5 +81,5 @@ def app(settings):
 @pytest.fixture
 def client(app):
     """Create a test client for the FastAPI application."""
-    with TestClient(app) as client:
+    with TestClient(app, headers={"Authorization": f"Bearer {TEST_TOKEN}"}) as client:
         yield client
