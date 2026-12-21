@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import logging
+import time
 from contextlib import asynccontextmanager
 from typing import Any, Optional
 
@@ -24,6 +25,17 @@ from falcon_messenger.publishers.base import BasePublisher
 
 logger = logging.getLogger(__name__)
 
+# httpx logs every request URL at INFO. A Discord webhook URL carries its
+# secret token, so at INFO each publish and health check wrote the secret to
+# the logs. Keep httpx (and httpcore) at WARNING.
+for _name in ("httpx", "httpcore"):
+    logging.getLogger(_name).setLevel(logging.WARNING)
+
+# /health is polled every few seconds by the container health check. Checking
+# every publisher on each poll made a request to Discord or Bluesky each time,
+# thousands a day. Reuse a target check for this long.
+TARGET_HEALTH_TTL_SECONDS = 300.0
+
 
 class PublisherManager:
     """Manages publisher instances and dispatches messages."""
@@ -32,6 +44,8 @@ class PublisherManager:
         self.settings = settings
         self.publishers: dict[str, BasePublisher] = {}
         self.formatters = [SuperSignalFormatter()]
+        self._health_cache: Optional[dict[str, bool]] = None
+        self._health_checked_at: float = 0.0
 
     async def initialize(self) -> None:
         """Initialize configured publishers."""
@@ -103,12 +117,22 @@ class PublisherManager:
         results = await asyncio.gather(*tasks)
         return dict(results)
 
-    async def health_check_all(self) -> dict[str, bool]:
-        """Check health of all publishers."""
+    async def health_check_all(self, max_age: float = TARGET_HEALTH_TTL_SECONDS) -> dict[str, bool]:
+        """Check health of all publishers.
+
+        A result younger than ``max_age`` seconds is reused instead of calling
+        each target again. Pass ``max_age=0`` to force a fresh check.
+        """
+        now = time.monotonic()
+        if self._health_cache is not None and now - self._health_checked_at < max_age:
+            return dict(self._health_cache)
+
         results = {}
         for name, publisher in self.publishers.items():
             results[name] = await publisher.health_check()
-        return results
+        self._health_cache = results
+        self._health_checked_at = now
+        return dict(results)
 
 
 # Global manager instance

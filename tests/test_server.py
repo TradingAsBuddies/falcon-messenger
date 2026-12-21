@@ -29,6 +29,31 @@ class TestHealthEndpoint:
             assert "version" in data
             assert "configured_targets" in data
 
+    def test_health_reuses_recent_target_checks(self, client):
+        """Repeated /health polls must not call the targets every time."""
+        with patch(
+            "falcon_messenger.publishers.bluesky.BlueskyPublisher.health_check",
+            new_callable=AsyncMock,
+            return_value=True,
+        ) as bluesky_check, patch(
+            "falcon_messenger.publishers.discord.DiscordPublisher.health_check",
+            new_callable=AsyncMock,
+            return_value=True,
+        ) as discord_check:
+            for _ in range(5):
+                assert client.get("/health").status_code == 200
+            assert discord_check.await_count <= 1
+            assert bluesky_check.await_count <= 1
+
+
+def test_httpx_request_logs_are_suppressed():
+    """httpx logs request URLs at INFO; a webhook URL carries its secret."""
+    import logging
+
+    import falcon_messenger.server  # noqa: F401  (sets the levels on import)
+
+    assert logging.getLogger("httpx").getEffectiveLevel() >= logging.WARNING
+
 
 class TestConfigEndpoint:
     """Tests for the /config endpoint."""
