@@ -8,6 +8,21 @@ from typing import Optional
 from dotenv import load_dotenv
 
 
+def _env(name: str) -> Optional[str]:
+    """Read a credential or URL from the environment, stripped of whitespace.
+
+    Secrets are often created with ``echo value | podman secret create``, which
+    stores a trailing newline. Left in a webhook URL, that newline makes httpx
+    reject the URL outright, so every Discord publish fails (FAL-46).
+    Blank values are treated as unset.
+    """
+    value = os.getenv(name)
+    if value is None:
+        return None
+    value = value.strip()
+    return value or None
+
+
 @dataclass
 class BlueskyConfig:
     """Bluesky configuration."""
@@ -74,16 +89,16 @@ class Settings:
             load_dotenv()
 
         bluesky = BlueskyConfig(
-            handle=os.getenv("FALCON_BLUESKY_HANDLE"),
-            app_password=os.getenv("FALCON_BLUESKY_APP_PASSWORD"),
+            handle=_env("FALCON_BLUESKY_HANDLE"),
+            app_password=_env("FALCON_BLUESKY_APP_PASSWORD"),
         )
 
         discord = DiscordConfig(
-            webhook_url=os.getenv("FALCON_DISCORD_WEBHOOK_URL"),
+            webhook_url=_env("FALCON_DISCORD_WEBHOOK_URL"),
         )
 
         falcon_endpoint = FalconEndpointConfig(
-            endpoint_url=os.getenv("FALCON_ENDPOINT_URL"),
+            endpoint_url=_env("FALCON_ENDPOINT_URL"),
             poll_interval=int(os.getenv("FALCON_POLL_INTERVAL", "300")),
             verify_ssl=os.getenv("FALCON_VERIFY_SSL", "").lower() in ("true", "1", "yes"),
         )

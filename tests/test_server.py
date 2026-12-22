@@ -8,6 +8,15 @@ from falcon_messenger.publishers.base import PublishResult
 from falcon_messenger.server import create_app
 
 
+class TestRootEndpoint:
+    """Tests for the / endpoint (FAL-45)."""
+
+    def test_root_redirects_to_docs(self, client):
+        response = client.get("/", follow_redirects=False)
+        assert response.status_code in (302, 307)
+        assert response.headers["location"] == "/docs"
+
+
 class TestHealthEndpoint:
     """Tests for the /health endpoint."""
 
